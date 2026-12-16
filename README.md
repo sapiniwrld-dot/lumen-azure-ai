@@ -1,8 +1,8 @@
-# Lumen — Azure AI Day & Knowledge Copilot
+# Sean-bot — Day & Knowledge Copilot
 
 [![CI](https://github.com/sapiniwrld-dot/lumen-azure-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/sapiniwrld-dot/lumen-azure-ai/actions/workflows/ci.yml)
 
-Lumen is a production-style retrieval-augmented generation assistant built on Azure. It answers general questions, helps users plan their day, and grounds support-policy answers in indexed documents with citations.
+Sean-bot is a production-style retrieval-augmented generation assistant built on Azure. It answers general questions, helps users plan their day, and grounds support-policy answers in indexed documents with citations.
 
 **[Try the live application](https://ca-lumen-dev-web.thankfulsea-81ba702c.eastus2.azurecontainerapps.io)**
 
@@ -48,7 +48,7 @@ The graph is compiled once and reused for stateless requests. It preserves the e
 
 ## Reliability and cost controls
 
-Lumen monitors:
+Sean-bot monitors:
 
 - HTTP 5xx server errors
 - Responses averaging more than five seconds
@@ -61,6 +61,36 @@ The resource group has a $25 monthly budget with alerts at 50%, 80%, and 100%, p
 The public `/ask` endpoint permits 10 prompts per IP address per minute and returns HTTP 429 when the limit is exceeded.
 
 ## Run locally
+
+### Without Azure
+
+This option runs the web app and searches the `.txt` files in `data/` on your Mac. It uses the Gemini API for answers, so it still requires internet access and a Google AI Studio API key; it does not use Azure. Local search ranks matching words rather than using semantic embeddings, so retrieval quality can differ from Azure AI Search.
+
+1. Create a virtual environment and install `requirements.txt`.
+2. Set `GEMINI_API_KEY` and a supported `GEMINI_MODEL` in `.env` (or export them in your shell).
+3. Start the app from the project directory:
+
+       CHAT_PROVIDER=gemini_api RETRIEVAL_BACKEND=local .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+4. Open `http://127.0.0.1:8000`. Keep the terminal open while using the app. Add or edit text files in `data/` to change the local knowledge base; no ingestion step is needed.
+
+### Local model server
+
+Sean-bot can use an OpenAI-compatible model server with the local text-file knowledge base. Start the model server separately, install a compatible model on it, and set `LOCAL_MODEL` to its model name. Then run:
+
+    CHAT_PROVIDER=local RETRIEVAL_BACKEND=local LOCAL_MODEL=your-model .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+The default model endpoint is `http://127.0.0.1:11434/v1`; set `LOCAL_MODEL_BASE_URL` if the model server is elsewhere. The model is not included with this project. Edit `.txt` files in `data/` to update the local knowledge base; changes are read on the next search. Local retrieval uses keyword matching.
+
+### Coding proposals
+
+Sean-bot can inspect explicitly selected UTF-8 files and propose a change. This first coding mode prints a proposal; it does not edit files or run commands. It sends the selected file contents to the configured model provider, so use a local model when the files must stay local. For example:
+
+    CHAT_PROVIDER=local LOCAL_MODEL=your-model .venv/bin/python -m app.coding --workspace /path/to/project --file app.py "Explain and fix the bug"
+
+Repeat `--file` to include more files. Review the proposal before applying it.
+
+### Azure-backed options
 
 Prerequisites: Python 3.14, Azure CLI, Docker Desktop, Terraform, and an authenticated Azure account. Gemini API requires a Google AI Studio API key; Vertex AI also requires the Google Cloud CLI and a Google Cloud project.
 

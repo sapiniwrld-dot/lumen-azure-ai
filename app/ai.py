@@ -18,7 +18,7 @@ client = OpenAI(
     api_key=token_provider,
     timeout=10.0,
     max_retries=0,
-)
+) if settings.openai_endpoint else None
 
 
 def answer_question(question: str) -> str:
