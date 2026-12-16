@@ -16,6 +16,8 @@ def required(name: str) -> str:
 @dataclass(frozen=True)
 class Settings:
     chat_provider: str = os.getenv("CHAT_PROVIDER", "azure_openai")
+    local_model: str = os.getenv("LOCAL_MODEL", "")
+    local_model_base_url: str = os.getenv("LOCAL_MODEL_BASE_URL", "http://127.0.0.1:11434/v1")
     gemini_model: str = os.getenv(
         "GEMINI_MODEL",
         "gemini-3.5-flash-lite",
@@ -30,14 +32,12 @@ class Settings:
     )
     retrieval_backend: str = os.getenv("RETRIEVAL_BACKEND", "azure_search")
     pgvector_dsn: str | None = os.getenv("PGVECTOR_DSN")
-    openai_endpoint: str = required("AZURE_OPENAI_ENDPOINT")
+    openai_endpoint: str = os.getenv("AZURE_OPENAI_ENDPOINT", "")
     chat_deployment: str | None = os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT")
-    embedding_deployment: str = required("AZURE_OPENAI_EMBEDDING_DEPLOYMENT")
-    search_endpoint: str = required("AZURE_SEARCH_ENDPOINT")
-    search_index: str = required("AZURE_SEARCH_INDEX")
-    storage_account: str = required("AZURE_STORAGE_ACCOUNT")
-    storage_container: str = required("AZURE_STORAGE_CONTAINER")
-    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "")
+    embedding_deployment: str = os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "")
+    search_endpoint: str = os.getenv("AZURE_SEARCH_ENDPOINT", "")
+    search_index: str = os.getenv("AZURE_SEARCH_INDEX", "")
+    storage_account: str = os.getenv("AZURE_STORAGE_ACCOUNT", "")
+    storage_container: str = os.getenv("AZURE_STORAGE_CONTAINER", "")
 
 settings = Settings()

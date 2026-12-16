@@ -5,6 +5,14 @@ from unittest.mock import Mock
 from app import retrieval
 
 
+def test_local_retrieval_finds_relevant_handbook_passage(monkeypatch) -> None:
+    monkeypatch.setattr(retrieval, "settings", SimpleNamespace(retrieval_backend="local"))
+    results = retrieval.retrieve("damaged order refund")
+    assert results
+    assert "damaged" in results[0]["content"].lower()
+    assert results[0]["source"] == "support-handbook.txt"
+
+
 def test_retrieve_uses_pgvector(monkeypatch) -> None:
     embedding = [0.25, 0.75]
     create_embedding = Mock(

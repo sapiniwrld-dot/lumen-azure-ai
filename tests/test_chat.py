@@ -108,3 +108,21 @@ def test_generate_text_with_vertex_ai(monkeypatch) -> None:
     assert call.kwargs["model"] == "gemini-test-model"
     assert call.kwargs["contents"] == "Hello"
     assert call.kwargs["config"].max_output_tokens == 140
+
+
+def test_generate_text_with_local_model(monkeypatch) -> None:
+    create = Mock(return_value=SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=" Local answer "))]))
+    constructor = Mock(return_value=SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create))))
+    monkeypatch.setattr(chat, "settings", SimpleNamespace(chat_provider="local", local_model="test-model", local_model_base_url="http://localhost:11434/v1"))
+    monkeypatch.setattr(chat, "OpenAI", constructor)
+
+    assert chat.generate_text("Hello", max_output_tokens=100) == "Local answer"
+    constructor.assert_called_once_with(base_url="http://localhost:11434/v1", api_key="local")
+    create.assert_called_once_with(model="test-model", messages=[{"role": "user", "content": "Hello"}], max_tokens=100)
+
+
+def test_local_model_requires_name(monkeypatch) -> None:
+    import pytest
+    monkeypatch.setattr(chat, "settings", SimpleNamespace(chat_provider="local", local_model=""))
+    with pytest.raises(RuntimeError, match="LOCAL_MODEL"):
+        chat.active_chat_model()

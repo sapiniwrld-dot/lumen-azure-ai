@@ -1,5 +1,7 @@
 from functools import lru_cache
 
+from openai import OpenAI
+
 from google import genai
 from google.genai import types
 
@@ -9,6 +11,7 @@ from app.config import settings
 
 SUPPORTED_CHAT_PROVIDERS = {
     "azure_openai",
+    "local",
     "gemini_api",
     "vertex_ai",
 }
@@ -19,7 +22,7 @@ def _chat_provider() -> str:
 
     if provider not in SUPPORTED_CHAT_PROVIDERS:
         raise ValueError(
-            "CHAT_PROVIDER must be azure_openai, gemini_api, or vertex_ai"
+            "CHAT_PROVIDER must be azure_openai, local, gemini_api, or vertex_ai"
         )
 
     return provider
@@ -34,6 +37,11 @@ def active_chat_model() -> str:
                 "AZURE_OPENAI_CHAT_DEPLOYMENT is required for Azure OpenAI"
             )
         return settings.chat_deployment
+
+    if provider == "local":
+        if not settings.local_model:
+            raise RuntimeError("LOCAL_MODEL is required for local inference")
+        return settings.local_model
 
     if not settings.gemini_model:
         raise RuntimeError("GEMINI_MODEL is required for Gemini")
@@ -73,7 +81,14 @@ def generate_text(prompt: str, *, max_output_tokens: int) -> str:
     provider = _chat_provider()
     model = active_chat_model()
 
-    if provider == "azure_openai":
+    if provider == "local":
+        local_client = OpenAI(base_url=settings.local_model_base_url, api_key="local")
+        response = local_client.chat.completions.create(
+            model=model, messages=[{"role": "user", "content": prompt}],
+            max_tokens=max_output_tokens,
+        )
+        text = response.choices[0].message.content
+    elif provider == "azure_openai":
         response = azure_client.responses.create(
             model=model,
             input=prompt,
